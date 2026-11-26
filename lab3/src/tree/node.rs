@@ -69,22 +69,9 @@ impl HNode {
         }
     }
 
+    /// Size of the stored data (U, V and singular values) in bytes. Tree structure
+    /// is not included, so the value is consistent with the compression ratio.
     pub fn memory_bytes(&self) -> usize {
-        let base = std::mem::size_of::<HNode>();
-        match &self.kind {
-            HNodeKind::Zero => base,
-            HNodeKind::Leaf {
-                u,
-                v,
-                singular_values,
-                ..
-            } => {
-                base + (u.len() + v.len() + singular_values.len()) * std::mem::size_of::<f64>()
-            }
-            HNodeKind::Internal { children } => {
-                base + std::mem::size_of::<[HNode; 4]>()
-                    + children.iter().map(|c| c.memory_bytes()).sum::<usize>()
-            }
-        }
+        self.stored_floats() * std::mem::size_of::<f64>()
     }
 }

@@ -62,23 +62,24 @@ fn compute_channel_svds(
     b_mat: &Mat<f64>,
     n: usize,
 ) -> (SingularValueData, SingularValueData, SingularValueData) {
-    let extract = |m: &Mat<f64>, name: &str| -> SingularValueData {
-        let svd = compute_thin_svd(m);
-        let s = svd.s_diagonal();
-        let vals: Vec<f64> = (0..n).map(|i| s.read(i)).collect();
-        SingularValueData {
-            channel: name.to_string(),
-            sigma_1: vals[0],
-            sigma_256: vals[255],
-            sigma_512: vals[511],
-            values: vals,
-        }
-    };
     (
-        extract(r_mat, "Red"),
-        extract(g_mat, "Green"),
-        extract(b_mat, "Blue"),
+        singular_value_data(r_mat, "Red", n),
+        singular_value_data(g_mat, "Green", n),
+        singular_value_data(b_mat, "Blue", n),
     )
+}
+
+pub(crate) fn singular_value_data(m: &Mat<f64>, name: &str, n: usize) -> SingularValueData {
+    let svd = compute_thin_svd(m);
+    let s = svd.s_diagonal();
+    let vals: Vec<f64> = (0..n).map(|i| s.read(i)).collect();
+    SingularValueData {
+        channel: name.to_string(),
+        sigma_1: vals[0],
+        sigma_256: vals[255],
+        sigma_512: vals[511],
+        values: vals,
+    }
 }
 
 fn run_compression_cases(
@@ -98,8 +99,8 @@ fn run_compression_cases(
         ("case4", 4, sv_r.sigma_1, sv_g.sigma_1, sv_b.sigma_1),
         ("case5", 4, sv_r.sigma_512, sv_g.sigma_512, sv_b.sigma_512),
         ("case6", 4, sv_r.sigma_256, sv_g.sigma_256, sv_b.sigma_256),
-        ("opt1", 2, 3.0 * sv_r.sigma_256, 3.0 * sv_g.sigma_256, 3.0 * sv_b.sigma_256),
-        ("opt2", 4, 4.0 * sv_r.sigma_256, 4.0 * sv_g.sigma_256, 4.0 * sv_b.sigma_256),
+        ("opt1", 4, 4.0 * sv_r.sigma_256, 4.0 * sv_g.sigma_256, 4.0 * sv_b.sigma_256),
+        ("opt2", 2, 2.0 * sv_r.sigma_256, 3.0 * sv_g.sigma_256, 6.0 * sv_b.sigma_256),
     ];
 
     let mut results = Vec::new();

@@ -111,3 +111,37 @@ pub struct SmallTestMatrixData {
     pub leaves_rank: usize,
     pub leaves_zero: usize,
 }
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct HsvCaseMetrics {
+    pub name: String,
+    pub r: usize,
+    pub delta_h: f64,
+    pub delta_s: f64,
+    pub delta_v: f64,
+    pub rank_leaves_h: usize,
+    pub rank_leaves_s: usize,
+    pub rank_leaves_v: usize,
+    pub zero_leaves_h: usize,
+    pub zero_leaves_s: usize,
+    pub zero_leaves_v: usize,
+    pub stored_floats_h: usize,
+    pub stored_floats_s: usize,
+    pub stored_floats_v: usize,
+    pub compression_ratio: f64,
+    pub memory_savings_percent: f64,
+    pub tree_memory_kb: f64,
+    pub rel_frob_rgb: f64,
+    pub psnr_rgb: f64,
+    pub compress_time_ms: f64,
+    pub decompress_time_ms: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct HsvExperimentResults {
+    pub image_dim: usize,
+    pub singular_values_h: SingularValueData,
+    pub singular_values_s: SingularValueData,
+    pub singular_values_v: SingularValueData,
+    pub cases: Vec<HsvCaseMetrics>,
+}

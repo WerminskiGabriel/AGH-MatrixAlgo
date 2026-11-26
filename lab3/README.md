@@ -71,6 +71,21 @@ Program automatycznie:
 - Przeprowadzi sweep parametrów $(r, \delta)$ dla krzywych Rate-Distortion oraz skalowanie $N \in [32, 1024]$ dla wydajności GFLOP/s i `% Peak FLOP/s`.
 - Zapisze wyniki do `results/results.json` oraz `results/small_test.json`.
 
+### Wariant HSV
+
+Osobny potok dla kanałów H, S, V. Zapisuje wyłącznie pliki `hsv_*` (wyniki RGB pozostają bez zmian):
+
+```bash
+cargo run --release -- --hsv
+python3 scripts/plot_hsv_singular_values.py
+```
+
+Opcjonalnie analiza i dobór parametrów (wkład kanałów w błąd, porównanie z RGB):
+
+```bash
+python3 scripts/hsv_analysis.py
+```
+
 ### 2. Notatnik Jupyter i wykresy
 
 Uruchomienie i przeliczenie notatnika (w środowisku wirtualnym `.venv`):
@@ -103,13 +118,13 @@ typst compile typst/main.typ typst/output.pdf
 
 ## Podsumowanie wyników
 
-| Konfiguracja | Rząd $r$ | Próg $\delta$ | Stopień kompresji (CR) | RAM [KB] | Oszczędność RAM | Jakość PSNR [dB] | Czas [ms] | Wydajność (% Peak CPU) |
+| Konfiguracja | Rząd $r$ | Próg $\delta$ | Stopień kompresji (CR) | Dane [KB] | Oszczędność | Jakość PSNR [dB] | Czas [ms] | Wydajność (% Peak CPU) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Case 1** | 1 | $\sigma_1$ | **255.8x** | 24.4 | 99.6% | 17.25 | 159.2 | 53.11 GFLOP/s (150.9%) |
-| **Case 2** | 1 | $\sigma_{512}$ | **0.81x** | 64 216.0 | -23.7% | 39.22 | 1195.1 | 14.12 GFLOP/s (40.1%) |
-| **Case 3** | 1 | $\sigma_{256}$ | **3.49x** | 8 645.5 | 71.3% | 35.40 | 913.8 | 17.94 GFLOP/s (51.0%) |
-| **Case 4** | 4 | $\sigma_1$ | **63.9x** | 96.4 | 98.4% | 20.68 | 172.6 | 49.00 GFLOP/s (139.2%) |
-| **Case 5** | 4 | $\sigma_{512}$ | **0.45x** | 27 858.6 | -122.9% | 99.00 | 1154.2 | 14.59 GFLOP/s (41.5%) |
-| **Case 6** | 4 | $\sigma_{256}$ | **2.30x** | 3 674.6 | 56.5% | 43.30 | 776.0 | 20.79 GFLOP/s (59.1%) |
-| **Opt 1** | 2 | $3\sigma_{256}$ | **4.89x** | 2 105.8 | **79.6%** | **31.76** | 789.4 | 20.43 GFLOP/s (58.0%) |
-| **Opt 2** | 4 | $4\sigma_{256}$ | **4.39x** | 1 640.8 | **77.2%** | **32.82** | 706.6 | 22.60 GFLOP/s (64.2%) |
+| **Case 1** | 1 | $\sigma_1$ | **255.8x** | 24.0 | 99.6% | 17.25 | 159.2 | 53.11 GFLOP/s (150.9%) |
+| **Case 2** | 1 | $\sigma_{512}$ | **0.81x** | 7 597.9 | -23.7% | 39.22 | 1195.1 | 14.12 GFLOP/s (40.1%) |
+| **Case 3** | 1 | $\sigma_{256}$ | **3.49x** | 1 761.6 | 71.3% | 35.40 | 913.8 | 17.94 GFLOP/s (51.0%) |
+| **Case 4** | 4 | $\sigma_1$ | **63.9x** | 96.1 | 98.4% | 20.68 | 172.6 | 49.00 GFLOP/s (139.2%) |
+| **Case 5** | 4 | $\sigma_{512}$ | **0.45x** | 13 695.5 | -122.9% | 99.00 | 1154.2 | 14.59 GFLOP/s (41.5%) |
+| **Case 6** | 4 | $\sigma_{256}$ | **2.30x** | 2 672.4 | 56.5% | 43.30 | 776.0 | 20.79 GFLOP/s (59.1%) |
+| **Opt 1** | 4 | $4\sigma_{256}$ | **4.39x** | 1 398.1 | **77.2%** | **32.82** | 706.6 | 22.60 GFLOP/s (64.2%) |
+| **Opt 2** | 2 | $(2, 3, 6)\,\sigma_{256}$ dla R, G, B | **4.95x** | 1 242.1 | **79.8%** | **32.14** | — | — |
