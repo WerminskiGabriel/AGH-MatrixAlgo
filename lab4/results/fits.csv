@@ -1,0 +1,6 @@
+operation,series,alpha,beta
+matvec,H-macierz,2.195066e-02,1.3613
+matvec,macierz gęsta,5.129042e-05,2.5121
+mult,H-macierz x H-macierz,1.191835e-05,1.5461
+mult,macierz gęsta,2.054310e-10,2.6568
+compress,kompresja,3.723998e-07,2.1768

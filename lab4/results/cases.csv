@@ -1,0 +1,4 @@
+k,n,nnz,dense_kb,compress_time_s,a_data_kb,a_cr,a_depth,a_max_rank,decompress_err_fro,svd_calls,svd_repaired,matvec_hmat_us,matvec_dense_us,matvec_err_sq_decompressed,matvec_err_sq_original,mult_hmat_s,mult_dense_s,h2_data_kb,h2_cr,mult_err_fro_sq,mult_err_rel
+2,64,1000,32.00,0.0041,33.12,0.966,5,4,3.196e-14,2071,11,6.153,2.010,5.948e-30,2.442e-28,0.0072,0.0000,55.12,0.580,1.013e-25,2.628e-15
+3,512,10648,2048.00,0.1812,544.50,3.761,8,4,7.333e-14,59645,91,112.639,253.847,1.015e-28,2.090e-27,0.1953,0.0016,975.38,2.100,1.457e-24,2.624e-15
+4,4096,97336,131072.00,34.6626,7009.25,18.700,11,4,2.208e-13,1375055,506,1769.108,69259.167,8.766e-28,1.626e-26,4.4512,1.1534,10780.88,12.158,1.523e-23,2.651e-15
