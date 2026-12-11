@@ -2,16 +2,13 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum HNodeKind {
-    /// Zero block (all values below threshold or zero)
     Zero,
-    /// Low-rank compressed leaf storing U (m x rank) and V = diag(S) * V^T (rank x n)
     Leaf {
         rank: usize,
         singular_values: Vec<f64>,
-        u: Vec<f64>, // Row-major: m * rank
-        v: Vec<f64>, // Row-major: rank * n
+        u: Vec<f64>,
+        v: Vec<f64>,
     },
-    /// Internal quadtree node with 4 children: [TL, TR, BL, BR]
     Internal { children: Box<[HNode; 4]> },
 }
 
@@ -73,8 +70,6 @@ impl HNode {
         }
     }
 
-    /// Size of the stored data (U, V and singular values) in bytes. Tree structure
-    /// is not included, so the value is consistent with the compression ratio.
     pub fn memory_bytes(&self) -> usize {
         self.stored_floats() * std::mem::size_of::<f64>()
     }

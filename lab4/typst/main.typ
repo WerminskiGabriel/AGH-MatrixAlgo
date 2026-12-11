@@ -138,30 +138,53 @@ Struktura drzewa (`HNode`: liść zerowy, liść niskorządowy $U V$ lub węzeł
 == Kompresja macierzy (ćwiczenie 3)
 
 #algo-box([Rekurencyjna budowa drzewa macierzy hierarchicznej (`CreateTree`)])[
-  *Wejście:* macierz $A$, zakresy indeksów wierszy $[t_("min"), t_("max"))$ oraz kolumn $[s_("min"), s_("max"))$, maksymalny rząd liścia $r in NN_+$, próg $delta > 0$ \
-  *Wyjście:* korzeń poddrzewa $v$ reprezentujący blok $A(t_("min"):t_("max"), s_("min"):s_("max"))$ \
+  *Wejście:* macierz $A in RR^(N times N)$, zakresy indeksów wierszy $[t_("min"), t_("max"))$ oraz kolumn $[s_("min"), s_("max"))$, maksymalny dopuszczalny rząd liścia $r in NN_+$, próg tolerancji wartości osobliwych $delta > 0$ \
+  *Wyjście:* korzeń poddrzewa $v$ reprezentujący skompresowany blok $A(t_("min"):t_("max"), s_("min"):s_("max"))$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"CreateTree"(A, t_("min"), t_("max"), s_("min"), s_("max"), r, delta)$: \
-  #ind(1) *1.* $m <- t_("max") - t_("min")$, $n <- s_("max") - s_("min")$. \
-  #ind(1) *2.* *Jeżeli* $max_(i, j) |A(t_("min") + i, s_("min") + j)| < 10^(-12)$, *wówczas zwróć* liść zerowy. \
+  #ind(1) *1.* Wyznacz wymiary bieżącego podbloku: $m <- t_("max") - t_("min")$ oraz $n <- s_("max") - s_("min")$. \
+  #ind(1) *2.* *Jeżeli* podblok jest zerowy ($max_(i, j) |A(t_("min") + i, s_("min") + j)| < 10^(-12)$), *wówczas:* \
+  #ind(2) Utwórz liść zerowy $v$: $v."rank" <- 0$, $v."sons" <- emptyset$, $v."size" <- (m, n)$ i *zwróć* $v$. \
   #ind(1) *3.* Wyznacz rozkład thinSVD podbloku: \
   #ind(2) $(U, D, V) <- "thinSVD"(A(t_("min"):t_("max"), s_("min"):s_("max")))$, gdzie $U in RR^(m times p)$, $V in RR^(n times p)$, $D = "diag"(sigma_1, dots, sigma_p)$, $p = min(m, n)$. \
-  #ind(1) *4.* *Jeżeli* $min(m, n) <= r$ *lub* $sigma_(r+1) < delta$ (sprawdzane tylko, gdy $min(m, n) > r$) *lub* $min(m, n) <= 2$, *wówczas zwróć* $"CompressMatrix"(t_("min"), t_("max"), s_("min"), s_("max"), U, D, V, r, delta)$. \
-  #ind(1) *5.* *W przeciwnym razie* podziel blok na 4 ćwiartki ($t_("mid") <- t_("min") + floor(m slash 2)$, $s_("mid") <- s_("min") + floor(n slash 2)$) i *zwróć* węzeł wewnętrzny z synami \
-  #ind(2) $v_(11), v_(12), v_(21), v_(22)$ otrzymanymi z czterech wywołań $"CreateTree"$ dla ćwiartek $A_(11), A_(12), A_(21), A_(22)$.
+  #ind(1) *4.* Sprawdź warunek dopuszczalności (*admissibility condition*): \
+  #ind(2) *Jeżeli* $min(m, n) <= r$ *lub* $sigma_(r+1) < delta$ (gdy $min(m, n) > r$) *lub* $min(m, n) <= 2$, *wówczas:* \
+  #ind(3) $v <- "CompressMatrix"(t_("min"), t_("max"), s_("min"), s_("max"), U, D, V, r, delta)$ \
+  #ind(3) *Zwróć* liść skompresowany $v$. \
+  #ind(1) *5.* *W przeciwnym razie* (blok niedopuszczalny – podział rekurencyjny na 4 ćwiartki): \
+  #ind(2) Wyznacz punkty podziału: $t_("mid") <- t_("min") + floor(m slash 2)$ oraz $s_("mid") <- s_("min") + floor(n slash 2)$: \
+  #ind(3) $A(t_("min"):t_("max"), s_("min"):s_("max")) = mat(delim: "(", A_(11), A_(12); A_(21), A_(22))$ \
+  #ind(2) Utwórz węzeł wewnętrzny $v$ i wywołaj rekurencyjnie procedurę dla 4 potomków: \
+  #ind(3) #grid(
+    columns: (1fr, 1fr),
+    row-gutter: 0.45em,
+    column-gutter: 1em,
+    [$v_(11) <- "CreateTree"(A, t_("min"), t_("mid"), s_("min"), s_("mid"), r, delta)$],
+    [$v_(12) <- "CreateTree"(A, t_("min"), t_("mid"), s_("mid"), s_("max"), r, delta)$],
+    [$v_(21) <- "CreateTree"(A, t_("mid"), t_("max"), s_("min"), s_("mid"), r, delta)$],
+    [$v_(22) <- "CreateTree"(A, t_("mid"), t_("max"), s_("mid"), s_("max"), r, delta)$],
+  )
+  #ind(2) Przypisz synów: $v."sons" <- (v_(11), v_(12), v_(21), v_(22))$, $v."size" <- (m, n)$. \
+  #ind(2) *Zwróć* węzeł wewnętrzny $v$.
 ]
 
 #v(0.5em)
 
-#algo-box([Kompresja dopuszczalnego podbloku do liścia (`CompressMatrix`)])[
-  *Wejście:* zakresy indeksów, czynniki $(U, D, V)$, rząd $r$, próg $delta$ \
-  *Wyjście:* liść zerowy albo liść niskorządowy rzędu $k <= r$ \
+#algo-box([Kompresja dopuszczalnego podbloku macierzy do liścia SVD (`CompressMatrix`)])[
+  *Wejście:* zakresy indeksów $[t_("min"), t_("max"))$, $[s_("min"), s_("max"))$, czynniki rozkładu $(U, D, V)$, maksymalny rząd $r$, próg $delta$ \
+  *Wyjście:* skompresowany węzeł liścia $v$ przechowujący macierze czynnikowe rzędu $k <= r$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"CompressMatrix"(t_("min"), t_("max"), s_("min"), s_("max"), U, D, V, r, delta)$: \
-  #ind(1) *1.* *Jeżeli* $sigma_1 < min(delta, 10^(-12))$, *wówczas zwróć* liść zerowy. \
-  #ind(1) *2.* $k <- min(r, m, n)$. \
-  #ind(1) *3.* Utwórz liść $v$: $v."rank" <- k$, $v.U <- U(:, 1:k)$, $v.V <- "diag"(sigma_1, dots, sigma_k) dot V(:, 1:k)^T$. \
-  #ind(1) *4.* *Zwróć* $v$.
+  #ind(1) *1.* Przyjmij wymiary $m <- t_("max") - t_("min")$, $n <- s_("max") - s_("min")$ oraz wektor wartości osobliwych $sigma <- "diag"(D)$. \
+  #ind(1) *2.* *Jeżeli* największa wartość osobliwa $sigma_1 < min(delta, 10^(-12))$, *wówczas:* \
+  #ind(2) Utwórz liść zerowy $v$: $v."rank" <- 0$, $v."sons" <- emptyset$, $v."size" <- (m, n)$ i *zwróć* $v$. \
+  #ind(1) *3.* Wyznacz efektywny rząd aproksymacji: $k <- min(r, min(m, n))$. \
+  #ind(1) *4.* Utwórz nowy liść niskorządowy $v$ i zapisz pierwszych $k$ składowych rozkładu: \
+  #ind(2) $v."rank" <- k, quad v."singular_values" <- (sigma_1, dots, sigma_k)$ \
+  #ind(2) $v.U <- U(:, 1:k) in RR^(m times k)$ \
+  #ind(2) $v.V <- "diag"(sigma_1, dots, sigma_k) dot V(:, 1:k)^T in RR^(k times n)$ \
+  #ind(2) $v."sons" <- emptyset, quad v."size" <- (m, n)$ \
+  #ind(1) *5.* *Zwróć* liść $v$.
 ]
 
 W ćwiczeniu 4 użyto parametrów $r = 4$ oraz $delta = 10^(-10)$. Ponieważ elementy macierzy są rzędu jedności, tak mały próg oznacza, że blok jest uznany za niskorządowy tylko wtedy, gdy jego rząd numeryczny nie przekracza $r$. Kompresja jest więc, aż do błędów zaokrągleń, bezstratna: zyskujemy na blokach zerowych i na blokach o niskim rzędzie, a nie na odrzucaniu istotnych wartości osobliwych. Dzięki temu mnożenie na drzewach można porównać z mnożeniem macierzy gęstych z dokładnością rzędu błędu maszynowego.
@@ -171,15 +194,16 @@ W ćwiczeniu 4 użyto parametrów $r = 4$ oraz $delta = 10^(-10)$. Ponieważ ele
 Dla liścia niskorządowego $U V$ (gdzie $V$ ma już wmnożone wartości osobliwe) iloczyn z wektorem liczymy w kolejności $U (V x)$. Najpierw powstaje wektor $z = V x$ o długości $k$ (koszt $O(k n)$), a potem $U z$ (koszt $O(k m)$), więc cały liść kosztuje $O(k (m + n))$ zamiast $O(m n)$ dla bloku gęstego.
 
 #algo-box([Mnożenie H-macierzy przez wektor (`MatVec`)])[
-  *Wejście:* węzeł $v$, wektor $x in RR^N$, wektor $y in RR^N$ (akumulator, na początku zerowy) \
-  *Wyjście:* $y <- y + H x$, gdzie $H$ jest macierzą reprezentowaną przez $v$ \
+  *Wejście:* węzeł $v$ reprezentujący blok $H(t_("min"):t_("max"), s_("min"):s_("max"))$, wektor $x in RR^N$, akumulator $y in RR^N$ (początkowo zerowy) \
+  *Wyjście:* $y <- y + H x$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"MatVec"(v, x, y)$: \
   #ind(1) *1.* *Jeżeli* $v$ jest liściem zerowym, *wówczas zakończ*. \
   #ind(1) *2.* *Jeżeli* $v$ jest liściem niskorządowym rzędu $k$, *wówczas:* \
-  #ind(2) $z <- v.V dot x(s_("min"):s_("max"))$ \
+  #ind(2) $z <- v.V dot x(s_("min"):s_("max")) in RR^k$ \
   #ind(2) $y(t_("min"):t_("max")) <- y(t_("min"):t_("max")) + v.U dot z$ \
-  #ind(1) *3.* *W przeciwnym razie* (węzeł wewnętrzny): dla każdego syna $w$ wywołaj $"MatVec"(w, x, y)$.
+  #ind(1) *3.* *W przeciwnym razie* (węzeł wewnętrzny z synami $v."sons"$): \
+  #ind(2) Dla każdego syna $w in v."sons"$ wywołaj $"MatVec"(w, x, y)$.
 ]
 
 W stosunku do zapisu z wykładu ($x$ dzielone na połowy, a wyniki sklejane w kolumnę) przekazujemy cały wektor wraz z globalnymi indeksami i dodajemy wyniki do wspólnego $y$. Daje to te same operacje bez kopiowania części wektora.
@@ -188,47 +212,63 @@ W stosunku do zapisu z wykładu ($x$ dzielone na połowy, a wyniki sklejane w ko
 
 Suma dwóch liści niskorządowych $U_1 V_1 + U_2 V_2 = [U_1 thin U_2] thin [V_1; V_2]$ ma rząd do $k_1 + k_2$, dlatego po każdym dodaniu wykonujemy ponowną, stratną kompresję (`Recompress`, `rSVDofCompressed` z wykładu). Robi się to bez tworzenia macierzy gęstej: obie macierze czynnikowe poddaje się rozkładowi QR, a rozkład SVD liczy się dla małej macierzy rdzeniowej.
 
-#algo-box([Ponowna kompresja iloczynu czynników (`Recompress`)])[
-  *Wejście:* $U in RR^(m times s)$, $V in RR^(s times n)$, maksymalny rząd $r_max$, próg $delta_t$ \
+#algo-box([Ponowna kompresja iloczynu czynników (`Recompress` / `rSVDofCompressed`)])[
+  *Wejście:* czynniki $U in RR^(m times s)$, $V in RR^(s times n)$, maksymalny rząd $r_max$, próg $delta_t$ \
   *Wyjście:* liść zerowy albo liść niskorządowy rzędu $k <= r_max$ przybliżający $U V$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"Recompress"(U, V, r_max, delta_t)$: \
-  #ind(1) *1.* Rozkłady QR: $U = Q_U R_U$ oraz $V^T = Q_V R_V$. \
-  #ind(1) *2.* Macierz rdzeniowa: $C <- R_U R_V^T$ (małe: rozmiar rzędu $s times s$). \
-  #ind(1) *3.* $(tilde(U), Sigma, tilde(V)) <- "thinSVD"(C)$. \
-  #ind(1) *4.* $k <-$ liczba początkowych wartości osobliwych $sigma_i$ spełniających $sigma_i >= delta_t$ i $i <= r_max$. \
-  #ind(1) *5.* *Jeżeli* $k = 0$, *wówczas zwróć* liść zerowy. \
-  #ind(1) *6.* *Zwróć* liść: $U_("new") <- Q_U tilde(U)(:, 1:k)$, $V_("new") <- "diag"(sigma_1, dots, sigma_k) dot tilde(V)(:, 1:k)^T dot Q_V^T$.
+  #ind(1) *1.* *Jeżeli* $s = 0$, *wówczas zwróć* liść zerowy. \
+  #ind(1) *2.* Rozkłady QR czynników: $U = Q_U R_U$ oraz $V^T = Q_V R_V$. \
+  #ind(1) *3.* Utwórz małą macierz rdzeniową: $C <- R_U R_V^T$ (rozmiar rzędu $s times s$). \
+  #ind(1) *4.* $(tilde(U), Sigma, tilde(V)) <- "thinSVD"(C)$, $Sigma = "diag"(sigma_1, dots)$. \
+  #ind(1) *5.* Wyznacz efektywny rząd: $k <- \#\{i : sigma_i >= delta_t,\, i <= r_max\}$ (lub $0$, gdy żadna wartość nie spełnia warunku). \
+  #ind(1) *6.* *Jeżeli* $k = 0$, *wówczas zwróć* liść zerowy. \
+  #ind(1) *7.* *Zwróć* liść: \
+  #ind(2) $U_("new") <- Q_U tilde(U)(:, 1:k) in RR^(m times k)$ \
+  #ind(2) $V_("new") <- "diag"(sigma_1, dots, sigma_k) dot tilde(V)(:, 1:k)^T dot Q_V^T in RR^(k times n)$.
+]
+
+#v(0.5em)
+
+#algo-box([Rozbicie liścia na cztery ćwiartki (`SplitLeaf`)])[
+  *Wejście:* liść niskorządowy $v = U V$ o rozmiarze $m times n$ i rzędzie $k$ \
+  *Wyjście:* cztery liście tego samego rzędu odpowiadające ćwiartkom bloku \
+  #line(length: 100%, stroke: 0.4pt + luma(200))
+  *Procedura* $"SplitLeaf"(v)$: \
+  #ind(1) *1.* Podziel czynniki: $U = mat(delim: "(", U'; U'')$ (wiersze) oraz $V = [V' thin V'']$ (kolumny), gdzie $U' in RR^(floor(m slash 2) times k)$. \
+  #ind(1) *2.* *Zwróć* cztery liście: $U' V'$, $U' V''$, $U'' V'$, $U'' V''$ (operacja dokładna – tylko przepisanie fragmentów).
 ]
 
 #v(0.5em)
 
 #algo-box([Dodawanie H-macierzy (`HAdd`)])[
-  *Wejście:* węzły $v$, $w$ o tym samym podziale blokowym \
+  *Wejście:* węzły $v$, $w$ o tym samym podziale blokowym, parametry truncacji $(r_max, delta_t)$ \
   *Wyjście:* węzeł reprezentujący $v + w$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"HAdd"(v, w)$: \
   #ind(1) *1.* *Jeżeli* $v$ jest zerowy, *wówczas zwróć* $w$; *jeżeli* $w$ jest zerowy, *wówczas zwróć* $v$. \
-  #ind(1) *2.* *Jeżeli* $v$ i $w$ są liśćmi niskorządowymi, *wówczas zwróć* $"Recompress"([v.U thin w.U], [v.V; w.V], r_max, delta_t)$. \
-  #ind(1) *3.* *Jeżeli* dokładnie jeden z węzłów jest liściem, *wówczas* zamień go na węzeł wewnętrzny operacją $"SplitLeaf"$ (poniżej). \
+  #ind(1) *2.* *Jeżeli* $v$ i $w$ są liśćmi niskorządowymi, *wówczas:* \
+  #ind(2) *Zwróć* $"Recompress"([v.U thin w.U], [v.V; w.V], r_max, delta_t)$. \
+  #ind(1) *3.* *Jeżeli* dokładnie jeden z węzłów jest liściem, *wówczas* zamień go na węzeł wewnętrzny: $"SplitLeaf"$. \
   #ind(1) *4.* Dla obu węzłów wewnętrznych: $c_(i j) <- "HAdd"(v_(i j), w_(i j))$ dla $i, j in {1, 2}$. \
   #ind(1) *5.* *Jeżeli* wszystkie $c_(i j)$ są zerowe, *wówczas zwróć* liść zerowy, *w przeciwnym razie* węzeł wewnętrzny z synami $c_(i j)$.
 ]
 
-*Rozbicie liścia (`SplitLeaf`).* Liść $U V$ o rozmiarze $m times n$ dzielimy na cztery liście tego samego rzędu, przy czym $U = [U'; U'']$ (podział wierszy) oraz $V = [V' thin V'']$ (podział kolumn). Cztery liście to $U' V'$, $U' V''$, $U'' V'$ i $U'' V''$. Operacja jest dokładna i niczego nie liczy, tylko przepisuje fragmenty czynników.
+#v(0.5em)
 
 #algo-box([Mnożenie H-macierzy (`HMult`)])[
-  *Wejście:* węzły $v$, $w$ o tym samym podziale blokowym \
+  *Wejście:* węzły $v$, $w$ o tym samym podziale blokowym, parametry truncacji $(r_max, delta_t)$ \
   *Wyjście:* węzeł reprezentujący $v dot w$ \
   #line(length: 100%, stroke: 0.4pt + luma(200))
   *Procedura* $"HMult"(v, w)$: \
   #ind(1) *1.* *Jeżeli* $v$ lub $w$ jest zerowy, *wówczas zwróć* liść zerowy. \
   #ind(1) *2.* *Jeżeli* $v = U_1 V_1$ i $w = U_2 V_2$ są liśćmi, *wówczas:* \
-  #ind(2) $M <- V_1 U_2$ (macierz $k_1 times k_2$). \
-  #ind(2) *Jeżeli* $k_1 <= k_2$, *wówczas* $(U, V) <- (U_1, M V_2)$, *w przeciwnym razie* $(U, V) <- (U_1 M, V_2)$. \
+  #ind(2) $M <- V_1 U_2 in RR^(k_1 times k_2)$ \
+  #ind(2) *Jeżeli* $k_1 <= k_2$, *wówczas* $(U, V) <- (U_1, M V_2)$, *w przeciwnym razie* $(U, V) <- (U_1 M, V_2)$ \
   #ind(2) *Zwróć* $"Recompress"(U, V, r_max, delta_t)$. \
-  #ind(1) *3.* *Jeżeli* dokładnie jeden z węzłów jest liściem, *wówczas* zamień go na węzeł wewnętrzny operacją $"SplitLeaf"$. \
-  #ind(1) *4.* Dla obu węzłów wewnętrznych: $c_(i j) <- "HAdd"("HMult"(v_(i 1), w_(1 j)), "HMult"(v_(i 2), w_(2 j)))$ dla $i, j in {1, 2}$. \
+  #ind(1) *3.* *Jeżeli* dokładnie jeden z węzłów jest liściem, *wówczas* zamień go na węzeł wewnętrzny: $"SplitLeaf"$. \
+  #ind(1) *4.* Dla obu węzłów wewnętrznych i $i, j in {1, 2}$: \
+  #ind(2) $c_(i j) <- "HAdd"("HMult"(v_(i 1), w_(1 j)), "HMult"(v_(i 2), w_(2 j)))$. \
   #ind(1) *5.* *Jeżeli* wszystkie $c_(i j)$ są zerowe, *wówczas zwróć* liść zerowy, *w przeciwnym razie* węzeł wewnętrzny z synami $c_(i j)$.
 ]
 

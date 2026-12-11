@@ -30,8 +30,6 @@ mult_hmat_s,mult_dense_s,h2_data_kb,h2_cr,mult_err_fro_sq,mult_err_rel"
     Ok(())
 }
 
-/// Writes the nonzero entries of a matrix as `row,col,value` (0-based), for verification
-/// with NumPy and GNU Octave.
 pub fn write_coo(path: &str, a: &Mat<f64>) -> Result<(), Box<dyn std::error::Error>> {
     let mut w = BufWriter::new(File::create(path)?);
     for j in 0..a.ncols() {

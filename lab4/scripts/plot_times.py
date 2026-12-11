@@ -1,9 +1,3 @@
-"""Wykresy czasu mnozenia i dopasowanie alpha * N^beta
--> typst/imgs/matvec_time.png, typst/imgs/mult_time.png, results/fits.csv
-
-Uruchamiac z katalogu lab4 po `cargo run --release`:  python3 scripts/plot_times.py
-Dane: results/results.json.
-"""
 import csv
 import json
 
@@ -17,7 +11,6 @@ N = np.array([c["n"] for c in cases], dtype=float)
 
 
 def fit(t):
-    """Regresja liniowa w skali log-log: log t = log alpha + beta log N."""
     beta, log_alpha = np.polyfit(np.log(N), np.log(t), 1)
     return np.exp(log_alpha), beta
 

@@ -20,7 +20,6 @@ fn decompress(t: &HNode) -> Mat<f64> {
 
 #[test]
 fn svd_wrapper_reproduces_blocks_of_the_grid_matrix() {
-    // blocks with entire zero rows used to give inconsistent singular vectors in faer 0.19
     let a = generate_grid_matrix(2, 2026);
     for (r0, c0) in [(8, 0), (8, 16), (24, 0), (40, 48)] {
         let b = Mat::from_fn(8, 8, |i, j| a.read(r0 + i, c0 + j));

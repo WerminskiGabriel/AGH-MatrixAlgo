@@ -2,12 +2,9 @@ use crate::tree::node::{HNode, HNodeKind};
 use crate::svd::robust_thin_svd;
 use faer::Mat;
 
-/// Parameters of the truncation performed after every arithmetic operation.
 #[derive(Clone, Copy, Debug)]
 pub struct TruncParams {
-    /// Maximal rank of a leaf produced by the arithmetic.
     pub max_rank: usize,
-    /// Singular values below this threshold are dropped.
     pub delta: f64,
 }
 
@@ -15,7 +12,6 @@ fn mat_from_rows(data: &[f64], rows: usize, cols: usize) -> Mat<f64> {
     Mat::from_fn(rows, cols, |i, j| data[i * cols + j])
 }
 
-/// Splits a leaf into four leaves: U = [U'; U''] by rows, V = [V' V''] by columns.
 pub fn split_leaf(node: &HNode) -> [HNode; 4] {
     let HNodeKind::Leaf { rank, singular_values, u, v } = &node.kind else {
         panic!("split_leaf expects a leaf");
@@ -43,10 +39,6 @@ pub fn split_leaf(node: &HNode) -> [HNode; 4] {
     [part(0, hm, 0, hn), part(0, hm, hn, n), part(hm, m, 0, hn), part(hm, m, hn, n)]
 }
 
-/// Builds a leaf from factors U (m x s) and V (s x n) with the lossy re-compression
-/// (`rSVDofCompressed` from the lecture): QR of both factors, SVD of the small
-/// core R_u R_v^T and truncation to at most `max_rank` singular values above `delta`.
-/// The dense m x n product is never formed.
 pub fn recompress(
     t_min: usize,
     t_max: usize,
@@ -61,13 +53,13 @@ pub fn recompress(
         return HNode::zero(t_min, t_max, s_min, s_max);
     }
 
-    let vt = v.transpose().to_owned(); // n x s
+    let vt = v.transpose().to_owned();
     let qr_u = u.qr();
     let qr_v = vt.qr();
     let (q_u, r_u) = (qr_u.compute_thin_q(), qr_u.compute_thin_r());
     let (q_v, r_v) = (qr_v.compute_thin_q(), qr_v.compute_thin_r());
 
-    let core = &r_u * r_v.transpose(); // min(m,s) x min(n,s)
+    let core = &r_u * r_v.transpose();
     let svd = robust_thin_svd(&core);
     let (sigma, u_c, v_c) = (&svd.s, &svd.u, &svd.v);
 
@@ -79,9 +71,9 @@ pub fn recompress(
         return HNode::zero(t_min, t_max, s_min, s_max);
     }
 
-    let u_new = &q_u * u_c.submatrix(0, 0, u_c.nrows(), k); // m x k
-    let v_core = Mat::from_fn(k, v_c.nrows(), |p, j| sigma[p] * v_c.read(j, p)); // k x min(n,s)
-    let v_new = &v_core * q_v.transpose(); // k x n
+    let u_new = &q_u * u_c.submatrix(0, 0, u_c.nrows(), k);
+    let v_core = Mat::from_fn(k, v_c.nrows(), |p, j| sigma[p] * v_c.read(j, p));
+    let v_new = &v_core * q_v.transpose();
 
     let mut u_vec = Vec::with_capacity(m * k);
     for i in 0..m {
@@ -116,7 +108,6 @@ fn collapse(t_min: usize, t_max: usize, s_min: usize, s_max: usize, children: [H
     HNode { t_min, t_max, s_min, s_max, kind: HNodeKind::Internal { children: Box::new(children) } }
 }
 
-/// C = A + B for two H-matrices built on the same quadtree partition.
 pub fn hmatrix_add(a: &HNode, b: &HNode, trunc: TruncParams) -> HNode {
     match (&a.kind, &b.kind) {
         (HNodeKind::Zero, _) => b.clone(),
@@ -161,18 +152,16 @@ fn split_into_internal(leaf: &HNode) -> HNode {
     }
 }
 
-/// C = A * B for two H-matrices built on the same quadtree partition.
 pub fn hmatrix_mult(a: &HNode, b: &HNode, trunc: TruncParams) -> HNode {
     let (t_min, t_max, s_min, s_max) = (a.t_min, a.t_max, b.s_min, b.s_max);
     match (&a.kind, &b.kind) {
         (HNodeKind::Zero, _) | (_, HNodeKind::Zero) => HNode::zero(t_min, t_max, s_min, s_max),
         (HNodeKind::Leaf { rank: ka, u: ua, v: va, .. }, HNodeKind::Leaf { rank: kb, u: ub, v: vb, .. }) => {
-            // U_a (V_a U_b) V_b: the small k_a x k_b matrix goes in the middle.
             let (m, p, n) = (a.nrows(), a.ncols(), b.ncols());
             let (ka, kb) = (*ka, *kb);
             let v_a = mat_from_rows(va, ka, p);
             let u_b = mat_from_rows(ub, p, kb);
-            let middle = &v_a * &u_b; // ka x kb
+            let middle = &v_a * &u_b;
             let (u_fac, v_fac) = if ka <= kb {
                 let v_b = mat_from_rows(vb, kb, n);
                 (mat_from_rows(ua, m, ka), &middle * &v_b)

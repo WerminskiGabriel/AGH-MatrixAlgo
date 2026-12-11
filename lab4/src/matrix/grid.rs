@@ -1,7 +1,5 @@
 use faer::Mat;
 
-/// Small deterministic generator (SplitMix64), so that the matrices are reproducible
-/// and no external dependency is needed.
 pub struct Rng(u64);
 
 impl Rng {
@@ -17,29 +15,20 @@ impl Rng {
         z ^ (z >> 31)
     }
 
-    /// Uniform value in [0, 1).
     pub fn next_f64(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
 }
 
-/// Number of vertices of the grid for parameter `k`: (2^k)^3 = 2^(3k).
 pub fn grid_size(k: u32) -> usize {
     1usize << (3 * k)
 }
 
-/// Index of the vertex (x, y, z) in a grid of side `n`.
 #[inline]
 pub fn vertex_index(n: usize, x: usize, y: usize, z: usize) -> usize {
     x + n * y + n * n * z
 }
 
-/// Matrix describing the topology of a 3D grid built of hexahedral (cubic) elements.
-///
-/// The grid has `n = 2^k` vertices along every axis, so the matrix has `n^3 = 2^(3k)` rows
-/// and columns. Row `i` corresponds to the vertex `i`; the nonzero entries of the row are
-/// in the columns of the vertices that share a hexahedral element with it (the vertex
-/// itself and up to 26 neighbours). The values are random and nonzero (uniform in [0.1, 1)).
 pub fn generate_grid_matrix(k: u32, seed: u64) -> Mat<f64> {
     let n = 1usize << k;
     let size = grid_size(k);
@@ -68,7 +57,6 @@ pub fn generate_grid_matrix(k: u32, seed: u64) -> Mat<f64> {
     a
 }
 
-/// Number of nonzero entries of a dense matrix.
 pub fn count_nonzeros(a: &Mat<f64>) -> usize {
     let mut count = 0;
     for j in 0..a.ncols() {
@@ -81,7 +69,6 @@ pub fn count_nonzeros(a: &Mat<f64>) -> usize {
     count
 }
 
-/// Random vector with entries uniform in [-1, 1).
 pub fn random_vector(len: usize, seed: u64) -> Vec<f64> {
     let mut rng = Rng::new(seed);
     (0..len).map(|_| 2.0 * rng.next_f64() - 1.0).collect()

@@ -9,7 +9,6 @@ fn grid_matrix_has_expected_size_and_pattern() {
         assert_eq!(a.nrows(), 1 << (3 * k));
         assert_eq!(a.ncols(), a.nrows());
 
-        // per axis the vertices (i, j) with |i - j| <= 1: n + 2 (n - 1) pairs
         let per_axis = n + 2 * (n - 1);
         assert_eq!(count_nonzeros(&a), per_axis.pow(3));
 

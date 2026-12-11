@@ -50,8 +50,6 @@ fn median(mut v: Vec<f64>) -> f64 {
     v[v.len() / 2]
 }
 
-/// Average time of one call of `f` in seconds: calls are repeated until at least
-/// `min_total` seconds pass, the median of `rounds` such measurements is returned.
 fn bench<F: FnMut()>(mut f: F, min_total: f64, rounds: usize) -> f64 {
     let mut times = Vec::new();
     for _ in 0..rounds {
@@ -79,7 +77,6 @@ fn run_case(k: u32, export: bool) -> Result<CaseResult, Box<dyn std::error::Erro
     let a = generate_grid_matrix(k, PARAMS.matrix_seed);
     let nnz = count_nonzeros(&a);
 
-    // compression (CreateTree from lab 3)
     let mut compress_flops = 0u64;
     let t0 = Instant::now();
     let tree = create_tree(&a, 0, n, 0, n, PARAMS.rank, PARAMS.delta, &mut compress_flops);
@@ -90,13 +87,11 @@ fn run_case(k: u32, export: bool) -> Result<CaseResult, Box<dyn std::error::Erro
         compress_time_s, a_tree.compression_ratio, a_tree.depth, a_tree.rank_leaves, a_tree.zero_leaves
     );
 
-    // decompression and its error
     let mut a_dec = Mat::<f64>::zeros(n, n);
     let mut dflops = 0u64;
     decompress_hmatrix(&tree, &mut a_dec, &mut dflops);
     let (decompress_error_fro, _, _) = frobenius_error(&a, &a_dec);
 
-    // matrix-vector product
     let x = random_vector(n, PARAMS.vector_seed);
     let mut y_h = vec![0.0; n];
     let mut matvec_flops = 0u64;
@@ -125,7 +120,6 @@ fn run_case(k: u32, export: bool) -> Result<CaseResult, Box<dyn std::error::Erro
         matvec_hmat_time_us, matvec_dense_time_us, matvec_err_sq_decompressed, matvec_err_sq_original
     );
 
-    // matrix times itself
     let trunc = TruncParams { max_rank: PARAMS.arith_max_rank, delta: PARAMS.arith_delta };
     let extra_rounds = if k <= 3 { 2 } else { 0 };
 
@@ -162,7 +156,6 @@ fn run_case(k: u32, export: bool) -> Result<CaseResult, Box<dyn std::error::Erro
         mult_hmat_time_s, mult_dense_time_s, h2_tree.compression_ratio, h2_tree.max_rank, mult_err_fro_sq, a2_fro
     );
 
-    // drawings
     let img_size = if k == 4 { 1024 } else { 768 };
     draw_hmatrix_structure(&tree, n, n, img_size, &format!("typst/imgs/grid_k{k}_A.png"))?;
     draw_hmatrix_structure(&h2, n, n, img_size, &format!("typst/imgs/grid_k{k}_A2.png"))?;
